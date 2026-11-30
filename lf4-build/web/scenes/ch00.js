@@ -126,7 +126,7 @@ export async function build({ THREE, scene, camera, bloom }) {
       const k = easeInOut(clamp(t / 2.3));
       const eye = v.set(lerp(0.55, 0.25, k), lerp(1.05, 1.35, k), lerp(2.3, 1.55, k));
       const look = w.set(lerp(0.2, 0.0, k), lerp(0.75, 0.6, k), lerp(0.1, -0.35, k));
-      if (t > 2.3) { const h = headOf(you).clone(); const d = easeInOut(clamp((t - 2.3) / 0.46)); eye.lerp(h.clone().add(new THREE.Vector3(0, 0.18, 0.04)), d); look.lerp(h, d); }
+      if (t > 2.3) { const h = headOf(you).clone(); const d = easeInOut(clamp((t - 2.3) / 0.46)); eye.lerp(h.clone().add(new THREE.Vector3(0, 0.18, 0.04)), d * 0.8); look.lerp(h, d); }
       cam(eye, look, lerp(36, 30, k) + 25 * smooth(2.45, 2.76, t));
       fx.fade = Math.max(1 - smooth(0, 0.35, t), smooth(2.62, 2.76, t));
     } else if (t < T.trash) {
@@ -247,8 +247,8 @@ export async function build({ THREE, scene, camera, bloom }) {
       you.setPose(p);
       face(you, { lid: lerp(0.9, 0.05, smooth(T.inside + 0.1, T.inside + 0.4, st)), smile: 0.9, browUp: 0.5 * bk, blink: blinkAt(st, 9) });
       const h = headOf(you).clone(); const d = easeInOut(smooth(33.15, 33.55, t));
-      const eye = v.set(0.15, 0.95, 1.25).lerp(h.clone().add(new THREE.Vector3(0, 0.02, 0.12)), d);
-      cam(eye, w.set(0, 0.82, -0.35).lerp(h, d), 34 + 30 * d);
+      const eye = v.set(0.15, 1.3, 1.3).lerp(h.clone().add(new THREE.Vector3(0, 0.02, 0.12)), d * 0.85);
+      cam(eye, w.set(0, 0.95, -0.4).lerp(h, d), 34 + 30 * d);
       fx.fade = Math.max(1 - smooth(T.inside, T.inside + 0.2, t), smooth(33.4, 33.55, t));
     } else {
       // ===== L: through to the glowing, clean brain + title
@@ -260,77 +260,41 @@ export async function build({ THREE, scene, camera, bloom }) {
       fx.fade = Math.max(1 - smooth(33.55, 33.75, t), smooth(T.end - 0.3, T.end, t));
     }
     puffs.update(st, puffShots);
+    brain.group.userData.waveLine(t, 0.6 + 0.6 * waveOn);
+    brain.group.userData.neurons.material.opacity = 0.35 + 0.65 * (1 - dirt * 0.6);
+    // Bible: hard cuts only (fade in from black at the very start)
+    fx.fade = 1 - smooth(0, 0.35, t);
+    // depth of field on character shots: focus on the actor's head
+    if (!brainWorld.visible) { const actor = sci.root.visible ? sci : you; const fd = camera.position.distanceTo(headOf(actor)); fx.dof = [fd, 0.0045, 0.008]; }
     return fx;
   }
 
   function drawHud(g, t, W, H) {
-    const s = H / 1080, M = 80 * s;
-    if (t < T.thought) {
-      const a = smooth(0.15, 0.4, t) * (1 - smooth(2.3, 2.5, t));
-      hud.clock(g, '11:58 PM', M, M, 96 * s, a, smooth(0.2, 0.9, t));
-      hud.status(g, t < 1.45 ? 'LAMP: ON' : 'LAMP: OFF', M, M + 118 * s, 34 * s, a * smooth(0.5, 0.7, t), t < 1.45 ? PAL.amber : PAL.paper);
-    }
-    // flashback labels + waste meter
-    if (t > T.thought && t < T.trash) {
-      const a = smooth(T.thought + 0.2, T.thought + 0.5, t);
-      const lbl = t < T.word ? ['2:14 PM', 'THINKING'] : t < T.step ? ['5:37 PM', 'READING'] : ['6:02 PM', 'WALKING'];
-      g.save(); g.globalAlpha = 0.85 * a; g.fillStyle = '#0B1530'; g.fillRect(M - 24 * s, M - 20 * s, 520 * s, 150 * s); g.restore();
-      hud.clock(g, lbl[0], M, M, 72 * s, a);
-      hud.status(g, 'EARLIER TODAY · ' + lbl[1], M, M + 92 * s, 30 * s, a, PAL.paper);
-      const fill = 0.12 + 0.18 * smooth(T.thought, T.thought + 0.6, t) + 0.2 * smooth(T.word, T.word + 0.6, t) + 0.2 * smooth(T.step, T.step + 0.6, t);
-      meterDark(g, W - M - 440 * s, M + 40 * s, 440 * s, 30 * s, fill, a, 'BRAIN WASTE');
-      for (const [pt] of PUFFS) { const k = clamp((t - pt) / 0.9); if (k <= 0 || k >= 1) continue;
-        hud.label(g, '+ WASTE', W * 0.62, H * (0.32 - 0.06 * k), 34 * s, Math.sin(k * Math.PI), '#5d5f6e', 'center', 800, 'JetBrains Mono'); }
-    }
-    if (t > T.trash && t < T.bins) {
-      const a = smooth(T.trash + 0.2, T.trash + 0.5, t) * (1 - smooth(T.bins - 0.3, T.bins, t));
-      hud.status(g, 'INSIDE YOUR HEAD · CHEMICAL TRASH', M, M, 30 * s, a, PAL.amber);
-      const fill = 0.7 + 0.3 * smooth(T.trash, T.bins, t);
-      hud.meter(g, M, M + 110 * s, 420 * s, 30 * s, fill, '#8a7a68', a, 'WASTE: BUILDING UP');
-    }
+    // Bible 26 Nov text rules: Inter ExtraBold, white/yellow, thick outline; only story-critical words/numbers; one at a time
+    const s = H / 1080, M = 90 * s, Y = '#FFD21F';
+    const pop = (t0) => easeOut(clamp((t - t0) / 0.25));
+    if (t < 2.3) { const a = smooth(0.3, 0.55, t) * (1 - smooth(2.1, 2.3, t)); hud.big(g, '11:58 PM', M, M + 50 * s, 104 * s * (0.9 + 0.1 * pop(0.3)), a, Y, 'left'); }
     if (t > T.bins && t < T.tonight) {
-      const a = smooth(T.bins, T.bins + 0.3, t) * (1 - smooth(T.tonight - 0.3, T.tonight, t));
+      const a = 1 - smooth(T.tonight - 0.25, T.tonight, t);
       const items = [['BINS', T.bins + 0.35], ['TRUCKS', T.trucks + 0.3], ['EXIT', T.nowhere + 0.1]];
       items.forEach(([name, at], i) => {
         const p = smooth(at, at + 0.2, t); if (p <= 0) return;
-        const cx = M + 120 * s + i * 230 * s, cy = M + 90 * s;
-        g.save(); g.globalAlpha = p * a; g.fillStyle = 'rgba(11,21,48,0.85)'; g.beginPath(); g.arc(cx, cy, 78 * s, 0, 7); g.fill();
-        g.strokeStyle = PAL.paper; g.lineWidth = 5 * s; g.lineJoin = 'round'; drawIcon(g, name, cx, cy, 56 * s); g.restore();
-        hud.label(g, name, cx, cy + 112 * s, 28 * s, p * a, '#0B1530', 'center', 800, 'JetBrains Mono');
-        hud.cross(g, cx, cy, 52 * s, a, smooth(at + 0.2, at + 0.5, t));
+        const cx = M + 80 * s + i * 200 * s, cy = M + 80 * s, sc = 0.8 + 0.2 * easeOut(p);
+        g.save(); g.globalAlpha = p * a; g.fillStyle = 'rgba(11,21,48,0.9)'; g.beginPath(); g.arc(cx, cy, 72 * s * sc, 0, 7); g.fill();
+        g.strokeStyle = '#F2F0EA'; g.lineWidth = 6 * s; g.lineJoin = 'round'; g.lineCap = 'round'; drawIcon(g, name, cx, cy, 50 * s * sc); g.restore();
+        hud.cross(g, cx, cy, 50 * s, a, smooth(at + 0.2, at + 0.5, t));
       });
     }
-    if (t > T.tonight && t < T.strange + 1.4) {
-      const a = smooth(T.tonight + 0.2, T.tonight + 0.5, t) * (1 - smooth(T.strange + 1.0, T.strange + 1.4, t));
-      hud.clock(g, '12:40 AM', M, M, 96 * s, a);
-      hud.status(g, 'STATUS: ASLEEP', M, M + 118 * s, 34 * s, a);
-      const z = (t * 0.8) % 1; hud.label(g, 'z', W * 0.56 + z * 60 * s, H * (0.42 - z * 0.12), (40 + z * 30) * s, Math.sin(z * Math.PI) * a, PAL.paper, 'center', 800, 'DejaVu Serif');
-    }
-    if (t > T.fluid && t < T.scientists - 0.2) {
-      const a = smooth(T.fluid + 0.3, T.fluid + 0.7, t) * (1 - smooth(T.scientists - 0.8, T.scientists - 0.3, t));
-      hud.status(g, 'CLEAR FLUID: FLOODING IN', M, M, 34 * s, a, PAL.cyan);
-      hud.meter(g, M, M + 110 * s, 420 * s, 30 * s, 1 - smooth(T.fluid + 0.4, T.fluid + 4.4, t) * 0.92, '#8a7a68', a, 'WASTE');
-    }
-    if (t > T.scientists && t < T.inside) {
-      const a1 = smooth(T.scientists + 0.3, T.scientists + 0.6, t) * (1 - smooth(T.y2024 - 0.3, T.y2024, t));
-      const pop = 1 + 0.15 * Math.max(0, 1 - Math.abs(t - 25.3) * 4);
-      g.save(); g.translate(W * 0.75, H * 0.2); g.scale(pop, pop);
-      hud.title(g, '2012', 0, 0, 130 * s, a1, PAL.amber); g.restore();
-      hud.label(g, 'GLYMPHATIC SYSTEM DISCOVERED', W * 0.75, H * 0.2 + 100 * s, 30 * s, a1, '#0B1530', 'center', 800, 'JetBrains Mono');
-      const a2 = smooth(T.y2024 + 0.4, T.y2024 + 0.7, t) * (1 - smooth(T.inside - 0.35, T.inside - 0.1, t));
-      hud.title(g, '2024', W * 0.75, H * 0.2, 130 * s, a2, PAL.red);
-      hud.label(g, 'NEW STUDY: BACKWARDS?', W * 0.75, H * 0.2 + 100 * s, 30 * s, a2 * smooth(T.backwards - 0.2, T.backwards + 0.2, t), PAL.red, 'center', 800, 'JetBrains Mono');
-    }
+    if (t > T.tonight && t < T.strange) { const a = smooth(T.tonight + 0.15, T.tonight + 0.4, t) * (1 - smooth(T.strange - 0.3, T.strange, t)); hud.big(g, '12:40 AM', M, M + 50 * s, 104 * s, a, Y, 'left'); }
+    if (t > T.tonight && t < T.strange + 1.2) { const z = (t * 0.8) % 1; hud.big(g, 'z', W * 0.56 + z * 60 * s, H * (0.42 - z * 0.12), (44 + z * 30) * s, Math.sin(z * Math.PI) * (1 - smooth(T.strange + 0.8, T.strange + 1.2, t)), '#FFFFFF'); }
+    if (t > T.scientists && t < T.y2024) { const a = smooth(25.2, 25.4, t) * (1 - smooth(T.y2024 - 0.25, T.y2024, t)); const sc = 1 + 0.25 * (1 - pop(25.2)); hud.big(g, '2012', W * 0.76, H * 0.24, 150 * s * sc, a, Y); }
+    if (t > T.y2024 + 0.3 && t < T.inside) { const a = smooth(T.y2024 + 0.4, T.y2024 + 0.6, t) * (1 - smooth(T.inside - 0.3, T.inside - 0.05, t)); const sc = 1 + 0.25 * (1 - pop(T.y2024 + 0.4)); hud.big(g, '2024', W * 0.76, H * 0.24, 150 * s * sc, a, '#FFFFFF'); }
     if (t > 33.55) {
-      const a = smooth(33.8, 34.2, t);
-      const sc = lerp(1.25, 1, easeOut(clamp((t - 33.8) / 0.35)));
-      const band = g.createLinearGradient(0, H * 0.3, 0, H * 0.7);
-      band.addColorStop(0, 'rgba(4,7,20,0)'); band.addColorStop(0.5, `rgba(4,7,20,${0.65 * a})`); band.addColorStop(1, 'rgba(4,7,20,0)');
-      g.fillStyle = band; g.fillRect(0, H * 0.3, W, H * 0.4);
-      g.save(); g.translate(W / 2, H / 2); g.scale(sc, sc);
-      hud.title(g, 'YOUR BRAIN', 0, -60 * s, 120 * s, a); hud.title(g, 'WASHES ITSELF', 0, 75 * s, 120 * s, a, PAL.cyan);
+      const a = smooth(33.75, 34.05, t);
+      const sc = lerp(1.25, 1, easeOut(clamp((t - 33.75) / 0.35)));
+      g.save(); g.translate(W / 2, H * 0.45); g.scale(sc, sc);
+      hud.big(g, 'YOUR BRAIN', 0, -70 * s, 130 * s, a, '#FFFFFF'); hud.big(g, 'WASHES ITSELF', 0, 80 * s, 130 * s, a, Y);
       g.restore();
-      hud.label(g, 'NIGHT SHIFT BRAIN', W / 2, H * 0.82, 28 * s, a * 0.85, PAL.paper, 'center', 600, 'JetBrains Mono');
     }
   }
   return { duration: T.end, update, hud: drawHud };

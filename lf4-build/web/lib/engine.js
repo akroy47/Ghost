@@ -6,6 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 
 export const PAL = {
   navy: '#0B1530', indigo: '#1B2A5C', amber: '#F5B544', cyan: '#4FE3FF',
@@ -42,6 +43,8 @@ export async function boot(ch, W, H) {
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0,0.0,0.0,1.0); gl_FragColor = clamp(c, 0.0, 64.0); }' }));
+  const bokeh = new BokehPass(scene, camera, { focus: 2.0, aperture: 0.0, maxblur: 0.006 });
+  bokeh.enabled = false; composer.addPass(bokeh);
   const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.35, 0.5, 0.88);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
@@ -63,13 +66,15 @@ export async function boot(ch, W, H) {
   g.font = '40px "Inter"'; g.fillText('.', -10, -10);
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
-  const ctx = { THREE, renderer, scene, camera, composer, bloom, W, H, g, PAL };
+  const ctx = { THREE, renderer, scene, camera, composer, bloom, bokeh, W, H, g, PAL };
   const mod = await import(`../scenes/ch${ch}.js`);
   const chapter = await mod.build(ctx);
 
   window.__duration = chapter.duration;
   window.renderAt = (t, quality = 0.92) => {
     const fx = chapter.update(t) || {};
+    if (fx.dof) { bokeh.enabled = true; bokeh.uniforms.focus.value = fx.dof[0]; bokeh.uniforms.aperture.value = fx.dof[1]; bokeh.uniforms.maxblur.value = fx.dof[2] ?? 0.006; }
+    else bokeh.enabled = false;
     composer.render();
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     g.drawImage(renderer.domElement, 0, 0, W, H);
@@ -111,6 +116,14 @@ function grade(g, W, H, t, grain, fade) {
 
 // ---------- HUD helpers ----------
 export const hud = {
+  // Bible text style: Inter Black, white or yellow, thick dark outline
+  big(g, text, x, y, size, a = 1, color = '#FFFFFF', align = 'center') {
+    if (a <= 0) return;
+    g.save(); g.globalAlpha = clamp(a); g.font = `800 ${size}px "Inter"`; g.textAlign = align; g.textBaseline = 'middle';
+    g.lineJoin = 'round'; g.lineWidth = size * 0.16; g.strokeStyle = '#0a0f22';
+    g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = size * 0.18; g.shadowOffsetY = size * 0.05;
+    g.strokeText(text, x, y); g.shadowColor = 'transparent'; g.fillStyle = color; g.fillText(text, x, y); g.restore();
+  },
   // serif amber time stamp, optional typing (0..1)
   clock(g, text, x, y, size, a = 1, typed = 1) {
     const s = text.slice(0, Math.ceil(text.length * clamp(typed)));

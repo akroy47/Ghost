@@ -31,7 +31,7 @@ const S = (r, w = 32, h = 24) => new THREE.SphereGeometry(r, w, h);
 const CAP = (r, len) => new THREE.CapsuleGeometry(r, len, 8, 20);
 
 export const LOOK = {
-  skin: '#e8a37c', cheek: '#f07f7a', hair: '#3b2216', iris: '#5a3a22', pj: '#2f5bd3', pjDark: '#2448a8',
+  skin: '#e8a37c', cheek: '#f07f7a', hair: '#3b2216', iris: '#5a3a22', pj: '#253d96', pjDark: '#1c2f78',
   stripe: '#8fb4ff', moon: '#F5B544', sock: '#f2c14e', lip: '#b8514a',
 };
 

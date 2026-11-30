@@ -191,18 +191,23 @@ const brainFS = /* glsl */`
     vec3 V = normalize(cameraPosition - vWorld);
     vec3 N = normalize(vN);
     float fres = pow(1.0 - abs(dot(N, V)), 2.2);
-    vec3 clean = mix(vec3(0.30,0.20,0.85), vec3(0.12,0.62,0.95), smoothstep(-0.6,0.8,vP.y));
-    vec3 dirty = mix(vec3(0.55,0.30,0.38), vec3(0.42,0.40,0.22), smoothstep(-0.2,0.9,vP.y)*0.5);
+    // glass Night Brain: violet-blue glass, cyan crown glow; "dirt" clouds it murky
+    vec3 clean = mix(vec3(0.30,0.16,0.85), vec3(0.12,0.34,0.95), smoothstep(-0.6,0.8,vP.y));
+    vec3 dirty = mix(vec3(0.30,0.26,0.40), vec3(0.36,0.36,0.24), smoothstep(-0.2,0.9,vP.y)*0.6);
     float wave = uWaveOn * exp(-pow((vP.z - uWave)/uWaveW, 2.0));
     float dirt = uDirt;
-    vec3 base = mix(clean, dirty, dirt);
-    float diff = 0.45 + 0.55*max(dot(N, normalize(vec3(0.3,1.0,0.6))),0.0);
-    float sulcus = mix(0.28, 1.0, smoothstep(0.0,0.55,vRidge));
-    vec3 col = base * diff * sulcus;
-    col += mix(vec3(0.31,0.89,1.0), vec3(0.45,0.42,0.38), dirt) * fres * (0.45 + uGlow*0.6);
+    vec3 base = mix(clean, dirty, dirt*0.6);
+    float diff = 0.5 + 0.5*max(dot(N, normalize(vec3(0.3,1.0,0.6))),0.0);
+    float sulcus = mix(0.45, 1.0, smoothstep(0.0,0.55,vRidge));
+    vec3 col = base * diff * sulcus * 0.75;
+    float crown = smoothstep(0.35, 0.95, vP.y) * (1.0 - dirt*0.7);
+    col += vec3(0.31,0.89,1.0) * crown * (0.55 + 0.25*sin(uTime*2.0));
+    col += mix(vec3(0.45,0.38,1.0), vec3(0.42,0.40,0.45), dirt) * fres * (0.55 + uGlow*0.4);
+    float spec = pow(max(dot(reflect(-V, N), normalize(vec3(0.4,0.9,0.5))),0.0), 40.0);
+    col += vec3(0.8,0.9,1.0) * spec * 0.3;
     col += vec3(0.35,0.9,1.0) * wave * 1.3;
     col = mix(col, col*vec3(1.4,0.5,0.55), uRedTint);
-    float alpha = mix(0.82, 0.96, dirt) - 0.25*(1.0-dirt)*(1.0-fres) + wave*0.2;
+    float alpha = mix(0.42, 0.8, dirt) + 0.45*fres + wave*0.2;
     gl_FragColor = vec4(col, clamp(alpha,0.0,1.0));
   }`;
 
@@ -243,7 +248,21 @@ export function makeBrain() {
   // inner glow core
   const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTex('rgba(90,170,255,0.7)', 'rgba(90,170,255,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   core.scale.set(2.6, 2.2, 1); group.add(core);
-  return { group, uniforms, core, setDirt(d) { uniforms.uDirt.value = d; core.material.opacity = 0.05 + 0.22 * (1 - d); } };
+  // tiny amber particle "neurons" inside the glass
+  { const r = rng(17), n = 260, pp = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const th = r() * 6.283, ph = Math.acos(2 * r() - 1), rr = Math.cbrt(r()) * 0.82;
+      pp[i * 3] = Math.sin(ph) * Math.cos(th) * rr * 0.78; pp[i * 3 + 1] = Math.cos(ph) * rr * 0.62; pp[i * 3 + 2] = Math.sin(ph) * Math.sin(th) * rr * 0.95; }
+    const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+    const neurons = new THREE.Points(gg, new THREE.PointsMaterial({ color: '#F5B544', size: 0.035, map: radialTex('rgba(255,220,140,1)', 'rgba(245,181,68,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    group.add(neurons); group.userData.neurons = neurons; }
+  // thin cyan wave line behind the brain
+  { const n = 160, lp = new Float32Array(n * 3); const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3));
+    const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: '#4FE3FF', transparent: true, opacity: 0.8 }));
+    line.position.z = -1.4; group.add(line);
+    group.userData.waveLine = (t, amp = 1) => { for (let i = 0; i < n; i++) { const x = -3 + 6 * i / (n - 1);
+      lp[i * 3] = x; lp[i * 3 + 1] = 0.05 + amp * 0.14 * Math.sin(x * 3.2 - t * 2.2) * Math.exp(-x * x * 0.25); lp[i * 3 + 2] = 0; } lg.attributes.position.needsUpdate = true; };
+    group.userData.waveLine(0); }
+  return { group, uniforms, core, setDirt(d) { uniforms.uDirt.value = d; core.material.opacity = 0.03 + 0.1 * (1 - d); } };
 }
 
 // ---------- waste specks around/inside the brain ----------
