@@ -69,8 +69,8 @@ The rule underneath: **one long-form every two weeks, and 2–3 Shorts a week cu
    - LF#1 Sleep glitches (done, publishing 23 Nov)
    - LF#2 Every Level of Sleep (rendered, 7 Dec)
    - **LF#3** What happens if you stay awake 11 days (the Randy Gardner record, hour by hour; the record has to be framed as what it is: one teenager in 1964, not a safe experiment)
-   - **LF#4** Why your brain deletes your dreams
-   - **LF#5** Your brain washes itself while you sleep (glymphatic system; label the animal studies)
+   - **LF#4** Your brain washes itself while you sleep (glymphatic system; label the animal studies)
+   - **LF#5** Why your brain deletes your dreams
    - **LF#6** Why you wake up at 3 AM
    - **LF#7** Why do we need sleep at all?
 
@@ -201,6 +201,7 @@ Never copy another creator's script, visuals or thumbnails · never use copyrigh
 | 2026-11-26 | **What-if Shorts #2 (dreams livestreamed) and #3 (half-brain sleep) use the Kokoro VOICELOCK voice** (user decision), so they cost 0 ElevenLabs credits. Ideas approved; the user's condition is that visuals, backgrounds and editing must be excellent (layered moving backgrounds, tight pacing, contact sheet reviewed before render). Gregory stays for long-forms. | User decision |
 | 2026-11-26 | **Next Shorts: full upload packages, kept Unlisted** (user decision). Every new Short ships with the complete package (mp4, SRT, cover, title, description, tags, pinned comment, Studio checklist). The user uploads each one and keeps it **Unlisted** in Studio (visibility = Unlisted, not Schedule) until they choose to flip it to Public. Unlisted Shorts don't enter the Shorts feed, so they won't collect results until they go Public; log the flip date in the Results Log. Packages still say "Visibility: Unlisted" and are filed in `1-UPLOADED/` once uploaded. | User decision |
 | 2026-11-23 | **Standing AI-disclosure rule: "Altered or synthetic content" = No** for every video made with this pipeline. Checked for LF#1 and LF#2: music is the "tension" bed and every sound effect (whoosh, slide, thud, etc.) is synthesised by our own numpy code in `tools/mix.py` (no samples, no AI music, no stock tracks). Visuals are clearly 3D animation. The voice is ElevenLabs "Gregory", a stock AI voice that doesn't imitate a real person. **Switch to "Yes" if we ever use** AI-generated music/SFX (ElevenLabs Music or Sound Effects, Suno, etc.), a cloned real person's voice, or realistic AI footage. | YouTube disclosure policy, cloud-session question |
+| 2026-11-29 | **Slate swap: LF#4 = glymphatic "Your Brain Washes Itself", LF#5 = Dreams** (user decision; OK'd again 30 Nov). LF#4 voiced in the cloud session with Gregory: 9 chapters, 511.7 s, 8,153 credits; audio in repo roy13dec-droid/Ghost, branch claude/repo-selection-issue-lc8624, `lf4-build/audio/` (manifest `lf4-build/audio-manifest.md`). Do not re-voice. | User decision |
 | 2026-11-20 | LF#1 scheduled for Mon 23 Nov, 7 pm IST (= 8:30 am US Eastern). 48 h review due Wed 25 Nov evening. | User's choice; compare later uploads at 3 pm ET (1:30 am IST) to learn which slot works |
 | 2026-11-20 | **YouTube channel setup done** (name, banner, description, keywords). Next: upload LF#1, then the first chapter Shorts. | Roadmap days 1–7 |
 | 2026-11-20 | Facebook = the user's own monetized personal profile (professional mode), not a Page. No rename, no new Page for now; brand shown inside the videos. | Keeps existing monetization; real-name policy |
